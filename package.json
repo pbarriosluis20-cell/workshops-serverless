@@ -5,20 +5,43 @@
     "build": "tsc",
     "watch": "tsc -w",
     "test": "jest",
-    "cdk": "cdk"
+    "lint": "eslint",
+    "cdk": "cdk",
+    "front:build": "npm run build --prefix frontend",
+    "deploy:dev": "cdk deploy \"Workshops-dev-*\" -c env=dev",
+    "deploy:prod": "cdk deploy \"Workshops-prod-*\" -c env=prod",
+    "destroy:dev": "cdk destroy \"Workshops-dev-*\" -c env=dev"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@swc/core": "^1.15.0",
     "@swc/jest": "^0.2.39",
+    "@types/aws-lambda": "^8.10.164",
     "@types/jest": "^30",
     "@types/node": "^24.10.1",
-    "jest": "^30",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
     "aws-cdk": "2.1149.0",
+    "aws-sdk-client-mock": "^4.1.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.16.0",
+    "jest": "^30",
     "tsx": "^4.23.0",
-    "typescript": "~7.0.2"
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.75.0",
+    "yaml": "^2.9.1"
   },
   "dependencies": {
+    "@aws-lambda-powertools/logger": "^2.37.0",
+    "@aws-lambda-powertools/tracer": "^2.37.0",
+    "@aws-sdk/client-dynamodb": "^3.1188.0",
+    "@aws-sdk/client-eventbridge": "^3.1188.0",
+    "@aws-sdk/client-s3": "^3.1188.0",
+    "@aws-sdk/client-sesv2": "^3.1188.0",
+    "@aws-sdk/lib-dynamodb": "^3.1188.0",
+    "@aws-sdk/s3-request-presigner": "^3.1188.0",
     "aws-cdk-lib": "^2.277.0",
-    "constructs": "^10.5.0"
+    "constructs": "^10.5.0",
+    "zod": "^3.25.76"
   }
 }

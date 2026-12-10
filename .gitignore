@@ -6,3 +6,11 @@ node_modules
 # CDK asset staging directory
 .cdk.staging
 cdk.out
+
+# Archivos del frontend que SÍ deben subirse (por si la plantilla los trae)
+!frontend/*.config.js
+!frontend/**/*.d.ts
+# Salidas locales
+outputs.json
+frontend/public/config.dev.json
+.env*.local
