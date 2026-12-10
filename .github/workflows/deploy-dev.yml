@@ -1,0 +1,54 @@
+name: Deploy dev
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch: {}
+
+permissions:
+  id-token: write   # necesario para OIDC (credenciales temporales de AWS)
+  contents: read
+
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+
+      - name: Instalar dependencias
+        run: |
+          npm ci
+          npm ci --prefix frontend
+
+      - name: Lint y tests
+        run: |
+          npm run lint
+          npm test
+
+      - name: Build del frontend
+        run: npm run front:build
+
+      - name: Credenciales AWS por OIDC (sin access keys)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: CDK deploy (dev)
+        run: npx cdk deploy "Workshops-dev-*" -c env=dev --require-approval never --outputs-file outputs.json
+
+      - name: Smoke test
+        run: bash scripts/smoke.sh "$(jq -r '."Workshops-dev-Front".SiteUrl' outputs.json)"
