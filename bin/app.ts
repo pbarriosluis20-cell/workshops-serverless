@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { App, Tags } from 'aws-cdk-lib';
 import { AccountStack } from '../lib/account-stack';
+import { ApiStack } from '../lib/api-stack';
 import { AuthStack } from '../lib/auth-stack';
 import { getConfig } from '../lib/config';
 import { DataStack } from '../lib/data-stack';
@@ -24,3 +25,11 @@ new AccountStack(app, 'Workshops-Account', { env });
 const data = new DataStack(app, `${prefix}-Data`, { env, cfg });
 const auth = new AuthStack(app, `${prefix}-Auth`, { env, cfg });
 const events = new EventsStack(app, `${prefix}-Events`, { env, cfg, table: data.table });
+const api = new ApiStack(app, `${prefix}-Api`, {
+  env,
+  cfg,
+  table: data.table,
+  assetsBucket: data.assetsBucket,
+  userPool: auth.userPool,
+  bus: events.bus,
+});
