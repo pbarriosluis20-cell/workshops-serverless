@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { App, Tags } from 'aws-cdk-lib';
 import { AccountStack } from '../lib/account-stack';
+import { AuthStack } from '../lib/auth-stack';
 import { getConfig } from '../lib/config';
 import { DataStack } from '../lib/data-stack';
 
@@ -20,3 +21,4 @@ new AccountStack(app, 'Workshops-Account', { env });
 
 // ─── Las siguientes fases agregan stacks DEBAJO de esta línea ───
 const data = new DataStack(app, `${prefix}-Data`, { env, cfg });
+const auth = new AuthStack(app, `${prefix}-Auth`, { env, cfg });
