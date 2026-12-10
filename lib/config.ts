@@ -11,6 +11,8 @@ export const ACCOUNT = {
     monthlyBudgetUsd: 10,
     // Remitente de los correos de la app (SES te enviará un enlace para verificarlo)
     senderEmail: 'p.barriosluis20@gmail.com',
+    // true si la cuenta YA tiene el proveedor OIDC de GitHub (solo puede existir uno por cuenta)
+    githubOidcExists: true,
 };
 
 export interface EnvConfig {

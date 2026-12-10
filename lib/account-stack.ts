@@ -46,10 +46,17 @@ export class AccountStack extends Stack {
     new apigw.CfnAccount(this, 'ApiGatewayAccount', { cloudWatchRoleArn: apiGwLogsRole.roleArn });
 
     // 4) GitHub Actions → AWS sin access keys (OIDC)
-    const github = new iam.OpenIdConnectProvider(this, 'GitHubOidc', {
-      url: 'https://token.actions.githubusercontent.com',
-      clientIds: ['sts.amazonaws.com'],
-    });
+    // Solo puede haber un proveedor por URL en la cuenta: si ya existe, se reutiliza
+    const github = ACCOUNT.githubOidcExists
+      ? iam.OpenIdConnectProvider.fromOpenIdConnectProviderArn(
+          this,
+          'GitHubOidc',
+          `arn:aws:iam::${this.account}:oidc-provider/token.actions.githubusercontent.com`,
+        )
+      : new iam.OpenIdConnectProvider(this, 'GitHubOidc', {
+          url: 'https://token.actions.githubusercontent.com',
+          clientIds: ['sts.amazonaws.com'],
+        });
     const deployRole = new iam.Role(this, 'GitHubDeployRole', {
       roleName: 'workshops-github-deploy',
       description: 'Rol que asume GitHub Actions para desplegar con CDK',
