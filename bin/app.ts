@@ -7,6 +7,7 @@ import { getConfig } from '../lib/config';
 import { DataStack } from '../lib/data-stack';
 import { EventsStack } from '../lib/events-stack';
 import { FrontStack } from '../lib/front-stack';
+import { ObservabilityStack } from '../lib/observability-stack';
 
 const app = new App();
 
@@ -40,4 +41,13 @@ new FrontStack(app, `${prefix}-Front`, {
   api: api.api,
   userPool: auth.userPool,
   userPoolClient: auth.userPoolClient,
+});
+new ObservabilityStack(app, `${prefix}-Observability`, {
+  env,
+  cfg,
+  api: api.api,
+  table: data.table,
+  apiFunctions: api.functions,
+  eventFunctions: events.functions,
+  dlq: events.dlq,
 });
