@@ -2,6 +2,7 @@
 import { App, Tags } from 'aws-cdk-lib';
 import { AccountStack } from '../lib/account-stack';
 import { getConfig } from '../lib/config';
+import { DataStack } from '../lib/data-stack';
 
 const app = new App();
 
@@ -18,3 +19,4 @@ Tags.of(app).add('Env', cfg.envName === 'prod' ? 'Prod' : 'Dev');
 new AccountStack(app, 'Workshops-Account', { env });
 
 // ─── Las siguientes fases agregan stacks DEBAJO de esta línea ───
+const data = new DataStack(app, `${prefix}-Data`, { env, cfg });
