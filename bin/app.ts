@@ -6,6 +6,7 @@ import { AuthStack } from '../lib/auth-stack';
 import { getConfig } from '../lib/config';
 import { DataStack } from '../lib/data-stack';
 import { EventsStack } from '../lib/events-stack';
+import { FrontStack } from '../lib/front-stack';
 
 const app = new App();
 
@@ -32,4 +33,11 @@ const api = new ApiStack(app, `${prefix}-Api`, {
   assetsBucket: data.assetsBucket,
   userPool: auth.userPool,
   bus: events.bus,
+});
+new FrontStack(app, `${prefix}-Front`, {
+  env,
+  cfg,
+  api: api.api,
+  userPool: auth.userPool,
+  userPoolClient: auth.userPoolClient,
 });
