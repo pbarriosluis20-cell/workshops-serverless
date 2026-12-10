@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+
+      - name: Instalar dependencias
+        run: |
+          npm ci
+          npm ci --prefix frontend
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Tests (unitarios, contrato e infraestructura)
+        run: npm test
+
+      - name: Build del frontend
+        run: npm run front:build
+
+      - name: CDK synth (dev y prod)
+        run: |
+          npx cdk synth -c env=dev --quiet
+          npx cdk synth -c env=prod --quiet

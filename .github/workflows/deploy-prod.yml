@@ -1,0 +1,51 @@
+name: Deploy prod
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production   # ← aquí GitHub pide la aprobación manual
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+
+      - name: Instalar dependencias
+        run: |
+          npm ci
+          npm ci --prefix frontend
+
+      - name: Tests
+        run: npm test
+
+      - name: Build del frontend
+        run: npm run front:build
+
+      - name: Credenciales AWS por OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: CDK deploy (prod, canary con rollback)
+        run: npx cdk deploy "Workshops-prod-*" -c env=prod --require-approval never --outputs-file outputs.json
+
+      - name: Smoke test
+        run: bash scripts/smoke.sh "$(jq -r '."Workshops-prod-Front".SiteUrl' outputs.json)"
