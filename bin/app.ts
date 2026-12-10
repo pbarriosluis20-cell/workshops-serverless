@@ -1,20 +1,20 @@
 #!/usr/bin/env node
-import * as cdk from 'aws-cdk-lib/core';
-import { WorkshopsServerlessStack } from '../lib/workshops-serverless-stack';
+import { App, Tags } from 'aws-cdk-lib';
+import { AccountStack } from '../lib/account-stack';
+import { getConfig } from '../lib/config';
 
-const app = new cdk.App();
-new WorkshopsServerlessStack(app, 'WorkshopsServerlessStack', {
-  /* If you don't specify 'env', this stack will be environment-agnostic.
-   * Account/Region-dependent features and context lookups will not work,
-   * but a single synthesized template can be deployed anywhere. */
+const app = new App();
 
-  /* Uncomment the next line to specialize this stack for the AWS Account
-   * and Region that are implied by the current CLI configuration. */
-  // env: { account: process.env.CDK_DEFAULT_ACCOUNT, region: process.env.CDK_DEFAULT_REGION },
+// Entorno elegido con:  npx cdk <comando> -c env=dev   (o env=prod)
+const cfg = getConfig(app.node.tryGetContext('env') ?? 'dev');
+const env = { account: process.env.CDK_DEFAULT_ACCOUNT, region: cfg.region };
+const prefix = `Workshops-${cfg.envName}`;
 
-  /* Uncomment the next line if you know exactly what Account and Region you
-   * want to deploy the stack to. */
-  // env: { account: '123456789012', region: 'us-east-1' },
+// Etiquetas para gobierno de costos (requisito: Project=Workshops, Env=Dev/Prod)
+Tags.of(app).add('Project', 'Workshops');
+Tags.of(app).add('Env', cfg.envName === 'prod' ? 'Prod' : 'Dev');
 
-  /* For more information, see https://docs.aws.amazon.com/cdk/latest/guide/environments.html */
-});
+// Stack compartido por toda la cuenta (se despliega una vez)
+new AccountStack(app, 'Workshops-Account', { env });
+
+// ─── Las siguientes fases agregan stacks DEBAJO de esta línea ───
