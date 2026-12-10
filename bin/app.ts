@@ -4,6 +4,7 @@ import { AccountStack } from '../lib/account-stack';
 import { AuthStack } from '../lib/auth-stack';
 import { getConfig } from '../lib/config';
 import { DataStack } from '../lib/data-stack';
+import { EventsStack } from '../lib/events-stack';
 
 const app = new App();
 
@@ -22,3 +23,4 @@ new AccountStack(app, 'Workshops-Account', { env });
 // ─── Las siguientes fases agregan stacks DEBAJO de esta línea ───
 const data = new DataStack(app, `${prefix}-Data`, { env, cfg });
 const auth = new AuthStack(app, `${prefix}-Auth`, { env, cfg });
+const events = new EventsStack(app, `${prefix}-Events`, { env, cfg, table: data.table });
