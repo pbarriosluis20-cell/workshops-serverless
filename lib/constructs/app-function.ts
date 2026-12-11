@@ -29,7 +29,13 @@ export class AppFunction extends NodejsFunction {
       memorySize: 256,
       timeout: Duration.seconds(10),
       tracing: lambda.Tracing.ACTIVE, // X-Ray
-      bundling: { minify: true, sourceMap: true },
+      bundling: {
+        minify: true,
+        sourceMap: true,
+        // Solo el SDK v3 queda fuera (viene en el runtime). Los paquetes @smithy se empaquetan:
+        // el SDK de X-Ray necesita versiones que el runtime de Lambda no incluye.
+        externalModules: ['@aws-sdk/*'],
+      },
       ...rest,
       entry: path.join(__dirname, '..', '..', 'src', 'handlers', entry),
       handler: 'handler',
