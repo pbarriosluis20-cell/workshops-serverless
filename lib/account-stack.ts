@@ -63,9 +63,12 @@ export class AccountStack extends Stack {
       maxSessionDuration: Duration.hours(1),
       assumedBy: new iam.WebIdentityPrincipal(github.openIdConnectProviderArn, {
         StringEquals: { 'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com' },
-        // Solo TU repositorio puede asumir el rol
+        // Solo TU repositorio puede asumir el rol (formato clásico y formato con IDs inmutables)
         StringLike: {
-          'token.actions.githubusercontent.com:sub': `repo:${ACCOUNT.githubOwner}/${ACCOUNT.githubRepo}:*`,
+          'token.actions.githubusercontent.com:sub': [
+            `repo:${ACCOUNT.githubOwner}/${ACCOUNT.githubRepo}:*`,
+            `repo:${ACCOUNT.githubOwner}@*/${ACCOUNT.githubRepo}@*:*`,
+          ],
         },
       }),
     });
