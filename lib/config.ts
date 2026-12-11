@@ -13,6 +13,9 @@ export const ACCOUNT = {
     senderEmail: 'p.barriosluis20@gmail.com',
     // true si la cuenta YA tiene el proveedor OIDC de GitHub (solo puede existir uno por cuenta)
     githubOidcExists: true,
+    // CodeDeploy (blue/green de las Lambdas) no está disponible en el plan gratuito de AWS.
+    // Ponlo en true si la cuenta pasa al plan de pago.
+    codeDeploy: false,
 };
 
 export interface EnvConfig {
@@ -31,7 +34,7 @@ export interface EnvConfig {
     enableWaf: boolean;
     /** Límite del WAF: peticiones por IP en una ventana de 5 minutos */
     wafRateLimit: number;
-    /** true = CodeDeploy canary 10% por 5 min con rollback por alarma */
+    /** true = CodeDeploy canary 10% por 5 min con rollback por alarma (requiere ACCOUNT.codeDeploy) */
     canary: boolean;
     /** Orígenes permitidos por CORS (además del propio dominio de CloudFront) */
     corsOrigins: string[];

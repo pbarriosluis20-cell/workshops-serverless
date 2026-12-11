@@ -9,7 +9,7 @@ import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import { Construct } from 'constructs';
-import { EnvConfig } from './config';
+import { ACCOUNT, EnvConfig } from './config';
 import { AppFunction } from './constructs/app-function';
 
 export interface ApiStackProps extends StackProps {
@@ -30,15 +30,17 @@ export class ApiStack extends Stack {
   public readonly functions: Record<string, lambda.IFunction> = {};
   private readonly cfg: EnvConfig;
   private readonly baseEnv: Record<string, string>;
-  private readonly deployApp: codedeploy.LambdaApplication;
+  private readonly deployApp?: codedeploy.LambdaApplication;
 
   constructor(scope: Construct, id: string, props: ApiStackProps) {
     super(scope, id, props);
     const { cfg, table, bus, assetsBucket } = props;
     this.cfg = cfg;
-    this.deployApp = new codedeploy.LambdaApplication(this, 'DeployApp', {
-      applicationName: `workshops-${cfg.envName}`,
-    });
+    if (ACCOUNT.codeDeploy) {
+      this.deployApp = new codedeploy.LambdaApplication(this, 'DeployApp', {
+        applicationName: `workshops-${cfg.envName}`,
+      });
+    }
     this.baseEnv = {
       TABLE_NAME: table.tableName,
       EVENT_BUS_NAME: bus.eventBusName,
@@ -184,7 +186,7 @@ export class ApiStack extends Stack {
     new CfnOutput(this, 'ApiUrl', { value: this.api.urlForPath('/api') });
   }
 
-  /** Crea Lambda + alias "live" + grupo de despliegue de CodeDeploy (blue/green). */
+  /** Crea Lambda + alias "live" (+ grupo de CodeDeploy blue/green si está activado). */
   private apiFunction(name: string, entry: string, extraEnv: Record<string, string> = {}): ApiFn {
     const fn = new AppFunction(this, name, {
       cfg: this.cfg,
@@ -193,27 +195,29 @@ export class ApiStack extends Stack {
     });
     const alias = new lambda.Alias(this, `${name}Live`, { aliasName: 'live', version: fn.currentVersion });
 
-    const alarms: cloudwatch.IAlarm[] = [];
-    if (this.cfg.canary) {
-      alarms.push(new cloudwatch.Alarm(this, `${name}CanaryErrors`, {
-        alarmName: `workshops-${this.cfg.envName}-${name}-canary-errors`,
-        alarmDescription: 'Errores en el alias durante un despliegue canary: dispara rollback',
-        metric: alias.metricErrors({ period: Duration.minutes(1), statistic: 'Sum' }),
-        threshold: 1,
-        evaluationPeriods: 1,
-        treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
-      }));
-    }
+    if (this.deployApp) {
+      const alarms: cloudwatch.IAlarm[] = [];
+      if (this.cfg.canary) {
+        alarms.push(new cloudwatch.Alarm(this, `${name}CanaryErrors`, {
+          alarmName: `workshops-${this.cfg.envName}-${name}-canary-errors`,
+          alarmDescription: 'Errores en el alias durante un despliegue canary: dispara rollback',
+          metric: alias.metricErrors({ period: Duration.minutes(1), statistic: 'Sum' }),
+          threshold: 1,
+          evaluationPeriods: 1,
+          treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+        }));
+      }
 
-    new codedeploy.LambdaDeploymentGroup(this, `${name}Deployment`, {
-      application: this.deployApp,
-      alias,
-      deploymentConfig: this.cfg.canary
-        ? codedeploy.LambdaDeploymentConfig.CANARY_10PERCENT_5MINUTES
-        : codedeploy.LambdaDeploymentConfig.ALL_AT_ONCE,
-      alarms,
-      autoRollback: { failedDeployment: true, deploymentInAlarm: this.cfg.canary },
-    });
+      new codedeploy.LambdaDeploymentGroup(this, `${name}Deployment`, {
+        application: this.deployApp,
+        alias,
+        deploymentConfig: this.cfg.canary
+          ? codedeploy.LambdaDeploymentConfig.CANARY_10PERCENT_5MINUTES
+          : codedeploy.LambdaDeploymentConfig.ALL_AT_ONCE,
+        alarms,
+        autoRollback: { failedDeployment: true, deploymentInAlarm: this.cfg.canary },
+      });
+    }
 
     this.functions[name] = fn;
     return { fn, alias };

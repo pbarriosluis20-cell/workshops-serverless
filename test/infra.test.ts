@@ -2,7 +2,7 @@ import { App } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { ApiStack } from '../lib/api-stack';
 import { AuthStack } from '../lib/auth-stack';
-import { CONFIG } from '../lib/config';
+import { ACCOUNT, CONFIG } from '../lib/config';
 import { DataStack } from '../lib/data-stack';
 import { EventsStack } from '../lib/events-stack';
 
@@ -72,11 +72,18 @@ test('el stage tiene X-Ray, access logs y throttling', () => {
   });
 });
 
-test('las Lambdas de la API se despliegan con CodeDeploy canary', () => {
-  Template.fromStack(api).hasResourceProperties('AWS::CodeDeploy::DeploymentGroup', {
-    DeploymentConfigName: 'CodeDeployDefault.LambdaCanary10Percent5Minutes',
-    AutoRollbackConfiguration: Match.objectLike({ Enabled: true }),
-  });
+test('las Lambdas de la API se publican con alias "live" (y CodeDeploy canary si está activado)', () => {
+  const template = Template.fromStack(api);
+  template.hasResourceProperties('AWS::Lambda::Alias', { Name: 'live' });
+  if (ACCOUNT.codeDeploy) {
+    template.hasResourceProperties('AWS::CodeDeploy::DeploymentGroup', {
+      DeploymentConfigName: 'CodeDeployDefault.LambdaCanary10Percent5Minutes',
+      AutoRollbackConfiguration: Match.objectLike({ Enabled: true }),
+    });
+  } else {
+    template.resourceCountIs('AWS::CodeDeploy::Application', 0);
+    template.resourceCountIs('AWS::CodeDeploy::DeploymentGroup', 0);
+  }
 });
 
 test('todas las Lambdas tienen X-Ray activo', () => {

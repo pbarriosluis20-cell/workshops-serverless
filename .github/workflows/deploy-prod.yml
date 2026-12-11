@@ -44,7 +44,7 @@ jobs:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: us-east-1
 
-      - name: CDK deploy (prod, canary con rollback)
+      - name: CDK deploy (prod)
         run: npx cdk deploy "Workshops-prod-*" -c env=prod --require-approval never --outputs-file outputs.json
 
       - name: Smoke test
